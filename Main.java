@@ -1,19 +1,74 @@
+import java.util.Scanner;
+
+// Step 9: adds BORROW and RETURN to the command loop.
 public class Main {
+    private static final Library library = new Library();
+
     public static void main(String[] args) {
-        Book book = new Book("B1", "Introduction to Algorithms", "Cormen");
-        Magazine magazine = new Magazine("M1", "Resonance", "Oct 2026");
-        ReferenceBook ref = new ReferenceBook("R1", "Mahabharata", "Vyasa");
+        Scanner in = new Scanner(System.in);
+        while (in.hasNextLine()) {
+            String line = in.nextLine().trim();
+            if (line.isEmpty()) continue;
+            execute(line);
+        }
+    }
 
-        Member student = new Student("S1", "Ananya Rao");
-        Member staff = new Staff("T1", "Ravi Kumar");
-        Member faculty = new Faculty("F1", "Meera Iyer");
+    private static void execute(String line) {
+        String[] p = line.split("\\|", -1);
+        switch (p[0]) {
+            case "ADD_BOOK":
+                library.addItem(new Book(p[1], p[2], p[3]));
+                System.out.println("OK");
+                break;
+            case "ADD_MAGAZINE":
+                library.addItem(new Magazine(p[1], p[2], p[3]));
+                System.out.println("OK");
+                break;
+            case "ADD_REFERENCE":
+                library.addItem(new ReferenceBook(p[1], p[2], p[3]));
+                System.out.println("OK");
+                break;
+            case "ADD_MEMBER":
+                library.addMember(makeMember(p[1], p[2], p[3]));
+                System.out.println("OK");
+                break;
+            case "BORROW":
+                System.out.println(library.borrow(p[1], p[2]));
+                break;
+            case "RETURN":
+                System.out.println(library.returnItem(p[1]));
+                break;
+            case "INVENTORY":
+                printInventory();
+                break;
+            default:
+                // ADVANCE comes in step 10; LOANS, OVERDUE, SEARCH in Milestone 3.
+                break;
+        }
+    }
 
-        System.out.println("Book fine per day: " + book.getFinePerDay());
-        System.out.println("Magazine fine per day: " + magazine.getFinePerDay());
-        System.out.println(ref.getTypeName() + " is not borrowable");
+    private static Member makeMember(String id, String name, String type) {
+        switch (type) {
+            case "STUDENT": return new Student(id, name);
+            case "STAFF":   return new Staff(id, name);
+            default:        return new Faculty(id, name); // FACULTY
+        }
+    }
 
-        System.out.println("Student: max " + student.getMaxItems() + ", period " + student.getLoanPeriod());
-        System.out.println("Staff: max " + staff.getMaxItems() + ", period " + staff.getLoanPeriod());
-        System.out.println("Faculty: max " + faculty.getMaxItems() + ", period " + faculty.getLoanPeriod());
+    private static void printInventory() {
+        if (library.inventory().isEmpty()) {
+            System.out.println("NONE");
+            return;
+        }
+        for (LibraryItem item : library.inventory()) {
+            String status;
+            if (!(item instanceof Borrowable)) {
+                status = "NOT_BORROWABLE";
+            } else {
+                Loan loan = library.findLoan(item.getId());
+                status = (loan == null) ? "AVAILABLE" : "ON_LOAN|" + loan.getMember().getId();
+            }
+            System.out.println(item.getId() + "|" + item.getTypeName() + "|" + status);
+        }
     }
 }

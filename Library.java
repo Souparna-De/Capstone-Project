@@ -3,13 +3,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 
-// Holds the catalogue, members, active loans and today's day. All the rules live here
-// (or in Member / Loan / items). No input or output in this class.
+// Step 9: borrow and return. Errors are still plain text; step 11 turns them into exceptions.
 public class Library {
     private final Map<String, LibraryItem> items = new TreeMap<>(); // sorted by ID
     private final Map<String, Member> members = new TreeMap<>();
     private final List<Loan> loans = new ArrayList<>();
-    private int today = 0;
+    private int today = 0; // ADVANCE arrives in step 10
 
     public void addItem(LibraryItem item) {
         items.put(item.getId(), item);
@@ -19,42 +18,32 @@ public class Library {
         members.put(member.getId(), member);
     }
 
-    public int borrow(String memberId, String itemId) throws LibraryException {
+    public String borrow(String memberId, String itemId) {
         LibraryItem item = items.get(itemId);
-        if (item == null) throw new ItemNotFoundException(itemId);
+        if (item == null) return "ERROR item " + itemId + " not found";
 
         Member member = members.get(memberId);
-        if (member == null) throw new MemberNotFoundException(memberId);
+        if (member == null) return "ERROR member " + memberId + " not found";
 
-        if (!(item instanceof Borrowable)) {
-            throw ItemNotAvailableException.notBorrowable(itemId);
-        }
-        if (findLoan(itemId) != null) {
-            throw ItemNotAvailableException.onLoan(itemId);
-        }
+        if (!(item instanceof Borrowable)) return "ERROR " + itemId + " cannot be borrowed";
+        if (findLoan(itemId) != null) return "ERROR " + itemId + " is on loan";
         if (countLoans(memberId) >= member.getMaxItems()) {
-            throw new BorrowLimitExceededException(memberId, member.getMaxItems());
+            return "ERROR " + memberId + " has reached the limit of " + member.getMaxItems();
         }
 
         Loan loan = new Loan((Borrowable) item, member, today);
         loans.add(loan);
-        return loan.getDueDay();
+        return "OK due on day " + loan.getDueDay();
     }
 
-    // Returns the fine owed (0 if none).
-    public int returnItem(String itemId) throws LibraryException {
-        if (!items.containsKey(itemId)) throw new ItemNotFoundException(itemId);
+    public String returnItem(String itemId) {
+        if (!items.containsKey(itemId)) return "ERROR item " + itemId + " not found";
 
         Loan loan = findLoan(itemId);
-        if (loan == null) throw new ItemNotOnLoanException(itemId);
+        if (loan == null) return "ERROR " + itemId + " is not on loan";
 
         loans.remove(loan);
-        return loan.fine(today);
-    }
-
-    public int advance(int days) {
-        today += days;
-        return today;
+        return "OK fine 0"; // real fines arrive in step 10
     }
 
     // All items, sorted by ID.
@@ -77,6 +66,4 @@ public class Library {
         }
         return count;
     }
-
-    public int getToday() { return today; }
 }
