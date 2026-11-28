@@ -43,8 +43,18 @@ public class Main {
                 System.out.println("OK due on day " + due);
                 break;
             case "RETURN":
-                int fine = library.returnItem(p[1]);
-                System.out.println("OK fine " + fine);
+                ReturnResult result = library.returnItem(p[1]);
+                if (result.getIssuedLoan() == null) {
+                    System.out.println("OK fine " + result.getFine());
+                } else {
+                    Loan issued = result.getIssuedLoan();
+                    System.out.println("OK fine " + result.getFine() + ", issued to "
+                            + issued.getMember().getId() + " due on day " + issued.getDueDay());
+                }
+                break;
+            case "RESERVE":
+                library.reserve(p[1], p[2]);
+                System.out.println("OK reserved");
                 break;
             case "ADVANCE":
                 int day = library.advance(Integer.parseInt(p[1]));

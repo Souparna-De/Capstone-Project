@@ -1,14 +1,16 @@
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 
-// Stores items, members and loans, and applies the borrowing rules.
+// Stores items, members, loans and reservations, and applies the borrowing rules.
 public class Library {
     private final Map<String, LibraryItem> items = new TreeMap<>(); // sorted by ID
     private final Map<String, Member> members = new TreeMap<>();
     private final List<Loan> loans = new ArrayList<>();
+    private final Map<String, List<Member>> reservations = new HashMap<>(); // item ID -> waiting members, in order
     private int today = 0;
 
     public void addItem(LibraryItem item) {
@@ -42,21 +44,65 @@ public class Library {
         return loan.getDueDay();
     }
 
-    // Returns the fine owed (0 if none).
-    public int returnItem(String itemId) throws LibraryException {
+    // Returns the fine owed and the loan issued to the next waiting member, if any.
+    public ReturnResult returnItem(String itemId) throws LibraryException {
         if (!items.containsKey(itemId)) throw new ItemNotFoundException(itemId);
 
         Loan loan = findLoan(itemId);
         if (loan == null) throw new ItemNotOnLoanException(itemId);
 
         loans.remove(loan);
-        return loan.fine(today);
+        int fine = loan.fine(today);
+        Loan issued = issueToNextWaiting(loan.getItem());
+        return new ReturnResult(fine, issued);
     }
 
     // Returns the new current day.
     public int advance(int days) {
         today += days;
         return today;
+    }
+
+    // Adds the member to the item's reservation queue.
+    public void reserve(String memberId, String itemId) throws LibraryException {
+        LibraryItem item = items.get(itemId);
+        if (item == null) throw new ItemNotFoundException(itemId);
+
+        Member member = members.get(memberId);
+        if (member == null) throw new MemberNotFoundException(memberId);
+
+        if (!(item instanceof Borrowable)) {
+            throw ItemNotAvailableException.notBorrowable(itemId);
+        }
+
+        Loan loan = findLoan(itemId);
+        if (loan == null) throw ReservationNotAllowedException.available(itemId);
+        if (loan.getMember().getId().equals(memberId)) {
+            throw ReservationNotAllowedException.alreadyHolds(memberId, itemId);
+        }
+
+        List<Member> queue = reservations.computeIfAbsent(itemId, k -> new ArrayList<>());
+        if (queue.contains(member)) {
+            throw ReservationNotAllowedException.alreadyReserved(memberId, itemId);
+        }
+        queue.add(member);
+    }
+
+    // Lends the item to the first queued member who is below their limit, and removes them from the queue.
+    // Members at their limit are skipped and stay in the queue.
+    private Loan issueToNextWaiting(Borrowable item) {
+        List<Member> queue = reservations.get(item.getId());
+        if (queue == null) return null;
+
+        for (Member waiting : queue) {
+            if (countLoans(waiting.getId()) < waiting.getMaxItems()) {
+                queue.remove(waiting);
+                Loan newLoan = new Loan(item, waiting, today);
+                loans.add(newLoan);
+                return newLoan;
+            }
+        }
+        return null;
     }
 
     // All items, sorted by ID.
