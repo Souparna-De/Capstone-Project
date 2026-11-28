@@ -3,7 +3,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 
-// Step 10: borrow, return with fines, and ADVANCE. Errors are still plain text; step 11 turns them into exceptions.
+// Stores items, members and loans, and applies the borrowing rules.
 public class Library {
     private final Map<String, LibraryItem> items = new TreeMap<>(); // sorted by ID
     private final Map<String, Member> members = new TreeMap<>();
@@ -18,37 +18,44 @@ public class Library {
         members.put(member.getId(), member);
     }
 
-    public String borrow(String memberId, String itemId) {
+    // Returns the due day of the new loan.
+    public int borrow(String memberId, String itemId) throws LibraryException {
         LibraryItem item = items.get(itemId);
-        if (item == null) return "ERROR item " + itemId + " not found";
+        if (item == null) throw new ItemNotFoundException(itemId);
 
         Member member = members.get(memberId);
-        if (member == null) return "ERROR member " + memberId + " not found";
+        if (member == null) throw new MemberNotFoundException(memberId);
 
-        if (!(item instanceof Borrowable)) return "ERROR " + itemId + " cannot be borrowed";
-        if (findLoan(itemId) != null) return "ERROR " + itemId + " is on loan";
+        if (!(item instanceof Borrowable)) {
+            throw ItemNotAvailableException.notBorrowable(itemId);
+        }
+        if (findLoan(itemId) != null) {
+            throw ItemNotAvailableException.onLoan(itemId);
+        }
         if (countLoans(memberId) >= member.getMaxItems()) {
-            return "ERROR " + memberId + " has reached the limit of " + member.getMaxItems();
+            throw new BorrowLimitExceededException(memberId, member.getMaxItems());
         }
 
         Loan loan = new Loan((Borrowable) item, member, today);
         loans.add(loan);
-        return "OK due on day " + loan.getDueDay();
+        return loan.getDueDay();
     }
 
-    public String returnItem(String itemId) {
-        if (!items.containsKey(itemId)) return "ERROR item " + itemId + " not found";
+    // Returns the fine owed (0 if none).
+    public int returnItem(String itemId) throws LibraryException {
+        if (!items.containsKey(itemId)) throw new ItemNotFoundException(itemId);
 
         Loan loan = findLoan(itemId);
-        if (loan == null) return "ERROR " + itemId + " is not on loan";
+        if (loan == null) throw new ItemNotOnLoanException(itemId);
 
         loans.remove(loan);
-        return "OK fine " + loan.fine(today);
+        return loan.fine(today);
     }
 
-    public String advance(int days) {
+    // Returns the new current day.
+    public int advance(int days) {
         today += days;
-        return "OK today is day " + today;
+        return today;
     }
 
     // All items, sorted by ID.

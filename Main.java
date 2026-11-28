@@ -1,6 +1,7 @@
 import java.util.Scanner;
 
-// Step 10: adds ADVANCE to the command loop.
+// Reads one command per line and prints the result of each.
+// Exceptions are caught here, in the command loop.
 public class Main {
     private static final Library library = new Library();
 
@@ -9,11 +10,15 @@ public class Main {
         while (in.hasNextLine()) {
             String line = in.nextLine().trim();
             if (line.isEmpty()) continue;
-            execute(line);
+            try {
+                execute(line);
+            } catch (LibraryException e) {
+                System.out.println("ERROR " + e.getMessage());
+            }
         }
     }
 
-    private static void execute(String line) {
+    private static void execute(String line) throws LibraryException {
         String[] p = line.split("\\|", -1);
         switch (p[0]) {
             case "ADD_BOOK":
@@ -33,13 +38,16 @@ public class Main {
                 System.out.println("OK");
                 break;
             case "BORROW":
-                System.out.println(library.borrow(p[1], p[2]));
+                int due = library.borrow(p[1], p[2]);
+                System.out.println("OK due on day " + due);
                 break;
             case "RETURN":
-                System.out.println(library.returnItem(p[1]));
+                int fine = library.returnItem(p[1]);
+                System.out.println("OK fine " + fine);
                 break;
             case "ADVANCE":
-                System.out.println(library.advance(Integer.parseInt(p[1])));
+                int day = library.advance(Integer.parseInt(p[1]));
+                System.out.println("OK today is day " + day);
                 break;
             case "INVENTORY":
                 printInventory();
