@@ -1,4 +1,4 @@
-// Step 9: one member holding one item. Fines come in step 10.
+//Step 10: One member holding one item. Knows its own lateness and fine.
 public class Loan {
     private final Borrowable item;
     private final Member member;
@@ -16,4 +16,13 @@ public class Loan {
     public Member getMember() { return member; }
     public int getBorrowDay() { return borrowDay; }
     public int getDueDay() { return dueDay; }
+
+    // No fine if returned on or before the due day.
+    public int daysLate(int today) {
+        return Math.max(0, today - dueDay);
+    }
+
+    public int fine(int today) {
+        return daysLate(today) * item.getFinePerDay();
+    }
 }

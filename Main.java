@@ -1,6 +1,6 @@
 import java.util.Scanner;
 
-// Step 9: adds BORROW and RETURN to the command loop.
+// Step 10: adds ADVANCE to the command loop.
 public class Main {
     private static final Library library = new Library();
 
@@ -38,11 +38,13 @@ public class Main {
             case "RETURN":
                 System.out.println(library.returnItem(p[1]));
                 break;
+            case "ADVANCE":
+                System.out.println(library.advance(Integer.parseInt(p[1])));
+                break;
             case "INVENTORY":
                 printInventory();
                 break;
             default:
-                // ADVANCE comes in step 10; LOANS, OVERDUE, SEARCH in Milestone 3.
                 break;
         }
     }

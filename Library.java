@@ -3,12 +3,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 
-// Step 9: borrow and return. Errors are still plain text; step 11 turns them into exceptions.
+// Step 10: borrow, return with fines, and ADVANCE. Errors are still plain text; step 11 turns them into exceptions.
 public class Library {
     private final Map<String, LibraryItem> items = new TreeMap<>(); // sorted by ID
     private final Map<String, Member> members = new TreeMap<>();
     private final List<Loan> loans = new ArrayList<>();
-    private int today = 0; // ADVANCE arrives in step 10
+    private int today = 0;
 
     public void addItem(LibraryItem item) {
         items.put(item.getId(), item);
@@ -43,7 +43,12 @@ public class Library {
         if (loan == null) return "ERROR " + itemId + " is not on loan";
 
         loans.remove(loan);
-        return "OK fine 0"; // real fines arrive in step 10
+        return "OK fine " + loan.fine(today);
+    }
+
+    public String advance(int days) {
+        today += days;
+        return "OK today is day " + today;
     }
 
     // All items, sorted by ID.
