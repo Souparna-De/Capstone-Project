@@ -1,4 +1,5 @@
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -63,12 +64,58 @@ public class Library {
         return new ArrayList<>(items.values());
     }
 
+    // Items whose title contains the text (ignoring case), sorted by title then ID.
+    public List<LibraryItem> search(String text) {
+        String needle = text.toLowerCase();
+        List<LibraryItem> result = new ArrayList<>();
+        for (LibraryItem item : items.values()) {
+            if (item.getTitle().toLowerCase().contains(needle)) {
+                result.add(item);
+            }
+        }
+        result.sort(Comparator.comparing(LibraryItem::getTitle)
+                .thenComparing(LibraryItem::getId));
+        return result;
+    }
+
+    // A member's current loans, sorted by due day then item ID.
+    public List<Loan> loansOf(String memberId) throws LibraryException {
+        if (!members.containsKey(memberId)) throw new MemberNotFoundException(memberId);
+
+        List<Loan> result = new ArrayList<>();
+        for (Loan loan : loans) {
+            if (loan.getMember().getId().equals(memberId)) {
+                result.add(loan);
+            }
+        }
+        result.sort(Comparator.comparingInt(Loan::getDueDay)
+                .thenComparing(loan -> loan.getItem().getId()));
+        return result;
+    }
+
+    // Loans past their due day, sorted by most days late first, then item ID.
+    public List<Loan> overdueLoans() {
+        List<Loan> result = new ArrayList<>();
+        for (Loan loan : loans) {
+            if (loan.daysLate(today) > 0) {
+                result.add(loan);
+            }
+        }
+        result.sort(Comparator.comparingInt((Loan loan) -> loan.daysLate(today)).reversed()
+                .thenComparing(loan -> loan.getItem().getId()));
+        return result;
+    }
+
     // The active loan of this item, or null if it is not on loan.
     public Loan findLoan(String itemId) {
         for (Loan loan : loans) {
             if (loan.getItem().getId().equals(itemId)) return loan;
         }
         return null;
+    }
+
+    public int getToday() {
+        return today;
     }
 
     private int countLoans(String memberId) {

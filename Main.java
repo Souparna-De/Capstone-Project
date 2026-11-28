@@ -1,3 +1,4 @@
+import java.util.List;
 import java.util.Scanner;
 
 // Reads one command per line and prints the result of each.
@@ -49,6 +50,15 @@ public class Main {
                 int day = library.advance(Integer.parseInt(p[1]));
                 System.out.println("OK today is day " + day);
                 break;
+            case "SEARCH":
+                printSearch(library.search(p[1]));
+                break;
+            case "LOANS":
+                printLoans(library.loansOf(p[1]));
+                break;
+            case "OVERDUE":
+                printOverdue(library.overdueLoans());
+                break;
             case "INVENTORY":
                 printInventory();
                 break;
@@ -62,6 +72,39 @@ public class Main {
             case "STUDENT": return new Student(id, name);
             case "STAFF":   return new Staff(id, name);
             default:        return new Faculty(id, name); // FACULTY
+        }
+    }
+
+    private static void printSearch(List<LibraryItem> found) {
+        if (found.isEmpty()) {
+            System.out.println("NONE");
+            return;
+        }
+        for (LibraryItem item : found) {
+            System.out.println(item.getId() + "|" + item.getTypeName() + "|" + item.getTitle());
+        }
+    }
+
+    private static void printLoans(List<Loan> memberLoans) {
+        if (memberLoans.isEmpty()) {
+            System.out.println("NONE");
+            return;
+        }
+        for (Loan loan : memberLoans) {
+            System.out.println(loan.getItem().getId() + "|" + loan.getItem().getTitle()
+                    + "|" + loan.getDueDay());
+        }
+    }
+
+    private static void printOverdue(List<Loan> overdue) {
+        if (overdue.isEmpty()) {
+            System.out.println("NONE");
+            return;
+        }
+        int today = library.getToday();
+        for (Loan loan : overdue) {
+            System.out.println(loan.getItem().getId() + "|" + loan.getMember().getId()
+                    + "|" + loan.daysLate(today) + "|" + loan.fine(today));
         }
     }
 
